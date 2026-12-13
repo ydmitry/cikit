@@ -1,0 +1,70 @@
+{
+  "provider": "auto",
+  "checks": {
+    "required_only": "auto",
+    "fail_fast": true,
+    "settle_seconds": 90,
+    "registration_grace_seconds": 300,
+    "ignore": []
+  },
+  "wait": {
+    "timeout_minutes": 120,
+    "poll_seconds": 30,
+    "max_poll_seconds": 60
+  },
+  "loop": {
+    "max_iterations": 5,
+    "max_reruns_per_signature": 1,
+    "turn_timeout_minutes": 60
+  },
+  "next": {
+    "base_rule": true
+  },
+  "threads": {
+    "resolve": "bots",
+    "bots": [
+      "copilot-pull-request-reviewer",
+      "coderabbitai",
+      "github-actions",
+      "cursor",
+      "claude",
+      "sonarqubecloud",
+      "codecov"
+    ],
+    "ignore_authors": [],
+    "body_chars": 400
+  },
+  "sync": {
+    "strategy": "merge"
+  },
+  "guard": {
+    "block_pending_push": true,
+    "protected_paths": [
+      ".github/workflows/**",
+      ".github/actions/**",
+      "Jenkinsfile",
+      "**/Jenkinsfile*",
+      ".gitlab-ci.yml",
+      "**/.eslintrc*",
+      "**/eslint.config.*",
+      "**/tsconfig*.json",
+      "**/jest.config.*",
+      "**/karma.conf.*",
+      "**/vitest.config.*",
+      "**/playwright.config.*",
+      "**/cypress.config.*",
+      "codecov.yml",
+      ".nycrc*",
+      ".cikitrc.json"
+    ],
+    "stop_gate": false,
+    "auto_watch": false
+  },
+  "local_check": null,
+  "digest": {
+    "max_chars": 3600,
+    "max_lines_per_failure": 14,
+    "max_failures_detailed": 4,
+    "extra_patterns": []
+  }
+}

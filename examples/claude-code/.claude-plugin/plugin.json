@@ -1,0 +1,15 @@
+{
+  "name": "cikit-hooks",
+  "version": "0.2.0",
+  "description": "Hooks that keep a Claude Code session honest while cikit tends a pull request: guards for commands and edits, an opt-in stop gate and an opt-in wake-up after a push.",
+  "author": {
+    "name": "cikit contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "ci",
+    "pull-request",
+    "hooks",
+    "guards"
+  ]
+}

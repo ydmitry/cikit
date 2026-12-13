@@ -1,0 +1,23 @@
+{
+  "name": "cikit",
+  "version": "0.2.0",
+  "description": "Wait for a change request's CI without running a model, digest what failed and print one decision for a coding agent.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ydmitry/cikit.git"
+  },
+  "homepage": "https://github.com/ydmitry/cikit#readme",
+  "bugs": {
+    "url": "https://github.com/ydmitry/cikit/issues"
+  },
+  "bin": {
+    "cikit": "bin/cikit"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=60000 tests/unit/*.test.mjs"
+  }
+}

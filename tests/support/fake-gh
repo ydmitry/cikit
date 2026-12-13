@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// A stand-in for the `gh` command, for the tests of the GitHub provider. Node built-ins only.
+//
+// How a test uses it: make a folder that holds a file named `gh` (a link to this script), put that folder first
+// on PATH, and set GH_FAKE_SCENARIO to the path of a scenario file. tests/unit/github.test.mjs does all three.
+//
+// The scenario is a JSON file holding a list of rules; the first rule that fits the command line answers it:
+//
+//   { "rules": [ Rule, ... ] }
+//
+// A rule says when it fits (every key optional; a rule with none fits any command line):
+//   "args"      words the command line must begin with, such as ["pr", "checks"]
+//   "has"       words that must all appear somewhere in the command line, such as ["--required"]
+//   "lacks"     words that must not appear anywhere in it
+//   "contains"  text that must appear in the command line (the words joined by a line feed), such as a keyword of a
+//               GraphQL query or "--hostname\ngithub.example.com"
+// and what it answers, as "reply" or "replies":
+//   "reply"     {"out": text or any JSON value, "err": text, "code": number, "delay": number}; the JSON value is
+//               printed as JSON, `code` is the exit status (0 when left out), `delay` is how many milliseconds to
+//               wait before answering at all (a call that stalls; the caller's timeout is what ends it)
+//   "replies"   a list of replies in place of one: the 1st call a rule answers gets the 1st, the 2nd call the 2nd,
+//               and the last one repeats from then on
+//
+// A command line that no rule fits gets "fake gh: no rule for: <words>" on standard error and exit status 99, so a
+// call the test did not plan for fails loudly instead of passing by luck.
+//
+// Two files grow next to the scenario file:
+//   <scenario>.calls   one line per call: the command line words as a JSON array (the test reads these)
+//   <scenario>.counts  how many calls each rule has answered, by its place in the list
+//
+// Example: {"rules": [{"args": ["--version"], "reply": {"out": "gh version 2.99.0\n"}},
+//                     {"args": ["pr", "checks"], "replies": [{"out": [], "code": 8}, {"out": [], "code": 0}]}]}
+'use strict';
+const fs = require('node:fs');
+
+const scenarioFile = process.env.GH_FAKE_SCENARIO;
+if (!scenarioFile) {
+  process.stderr.write('fake gh: GH_FAKE_SCENARIO is not set\n');
+  process.exit(98);
+}
+
+const words = process.argv.slice(2);
+fs.appendFileSync(`${scenarioFile}.calls`, `${JSON.stringify(words)}\n`);
+
+const { rules = [] } = JSON.parse(fs.readFileSync(scenarioFile, 'utf8'));
+
+function fits(rule) {
+  const begins = (rule.args ?? []).every((word, i) => words[i] === word);
+  const hasAll = (rule.has ?? []).every((word) => words.includes(word));
+  const lacksAll = (rule.lacks ?? []).every((word) => !words.includes(word));
+  const holdsText = rule.contains === undefined || words.join('\n').includes(rule.contains);
+  return begins && hasAll && lacksAll && holdsText;
+}
+
+const place = rules.findIndex(fits);
+if (place < 0) {
+  process.stderr.write(`fake gh: no rule for: ${words.join(' ')}\n`);
+  process.exit(99);
+}
+
+const countsFile = `${scenarioFile}.counts`;
+const counts = fs.existsSync(countsFile) ? JSON.parse(fs.readFileSync(countsFile, 'utf8')) : {};
+const seen = counts[place] ?? 0;
+counts[place] = seen + 1;
+fs.writeFileSync(countsFile, JSON.stringify(counts));
+
+const rule = rules[place];
+const reply = rule.replies ? rule.replies[Math.min(seen, rule.replies.length - 1)] : (rule.reply ?? {});
+function answer() {
+  if (reply.out !== undefined) process.stdout.write(typeof reply.out === 'string' ? reply.out : JSON.stringify(reply.out));
+  if (reply.err !== undefined) process.stderr.write(reply.err.endsWith('\n') ? reply.err : `${reply.err}\n`);
+  process.exitCode = reply.code ?? 0; // not process.exit(): a big answer on a pipe must be written out first
+}
+
+if (reply.delay) setTimeout(answer, reply.delay);
+else answer();

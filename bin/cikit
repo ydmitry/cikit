@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Launcher. It stays a thin shim so that a symlink on PATH (node resolves it to the real file)
+// and a plugin's bin/ folder both reach lib/cli.mjs.
+//
+// The exit code starts as 70 (an unexpected error) and only the return of main() replaces it. A command that leaves the event
+// loop with nothing to wait for before it has finished (a promise that never settles) would otherwise exit 0, which for
+// `--exit-code` means DONE or GREEN: a false green that nobody saw. It exits 70 and says so instead.
+const { writeSync } = require('node:fs');
+
+const UNEXPECTED = 70;
+let finished = false;
+process.exitCode = UNEXPECTED;
+
+process.on('exit', (code) => {
+  // Only the exit that nobody chose: a signal handler or a command that exits on purpose has set its own code.
+  if (finished || code !== UNEXPECTED) return;
+  try {
+    writeSync(2, 'cikit: unexpected error: the command ended before it finished\n');
+  } catch {
+    // Nothing is left to say it to.
+  }
+});
+
+import('../lib/cli.mjs')
+  .then(({ main }) => main(process.argv.slice(2)))
+  .then((code) => {
+    finished = true;
+    process.exitCode = code;
+  })
+  .catch((e) => {
+    finished = true;
+    process.stderr.write(`cikit: unexpected error: ${(e && e.stack) || e}\n`);
+    process.exitCode = UNEXPECTED;
+  });
